@@ -34,6 +34,24 @@ function App() {
     initializeGame();
   }, []);
 
+  // Logique de correspondance déclenchée quand deux cartes sont retournées
+  useEffect(() => {
+    if (flippedCards.length === 2) {
+      setMoves(m => m + 1);
+      const [first, second] = flippedCards;
+
+      if (cards[first].type === cards[second].type) {
+        setMatchedPairs(prev => [...prev, first, second]);
+        setFlippedCards([]);
+      } else {
+        const timer = setTimeout(() => {
+          setFlippedCards([]);
+        }, 1000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [flippedCards, cards]);
+
   const initializeGame = () => {
     setCards(shuffleArray(animals));
     setFlippedCards([]);
@@ -42,46 +60,31 @@ function App() {
   };
 
   const handleCardClick = (index) => {
-    if (flippedCards.length === 2 || flippedCards.includes(index) || matchedPairs.includes(cards[index].type)) {
+    if (flippedCards.length === 2 || flippedCards.includes(index) || matchedPairs.includes(index)) {
       return;
     }
-
-    const newFlipped = [...flippedCards, index];
-    setFlippedCards(newFlipped);
-
-    if (newFlipped.length === 2) {
-      setMoves(m => m + 1);
-      const [first, second] = newFlipped;
-      if (cards[first].type === cards[second].type) {
-        setMatchedPairs([...matchedPairs, cards[first].type]);
-        setFlippedCards([]);
-      } else {
-        setTimeout(() => {
-          setFlippedCards([]);
-        }, 1000);
-      }
-    }
+    setFlippedCards(prev => [...prev, index]);
   };
 
-  const isWon = matchedPairs.length === animals.length / 2;
+  const isWon = matchedPairs.length === animals.length && animals.length > 0;
 
   return (
     <div className="game-container">
       <h1>Mémoire des Animaux 🐾</h1>
-      
+
       <div className="stats">
-        <span>Coups: {moves}</span>
-        <span>Paires: {matchedPairs.length} / 8</span>
+        <span>Essais: {moves}</span>
+        <span>Paires: {matchedPairs.length / 2} / 8</span>
       </div>
 
       <div className="grid">
         {cards.map((card, index) => {
-          const isFlipped = flippedCards.includes(index) || matchedPairs.includes(card.type);
-          const isMatched = matchedPairs.includes(card.type);
+          const isFlipped = flippedCards.includes(index) || matchedPairs.includes(index);
+          const isMatched = matchedPairs.includes(index);
 
           return (
-            <div 
-              key={index} 
+            <div
+              key={index}
               className={`card ${isFlipped ? 'flipped' : ''} ${isMatched ? 'matched' : ''}`}
               onClick={() => handleCardClick(index)}
             >
